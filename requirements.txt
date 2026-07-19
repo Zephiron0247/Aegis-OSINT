@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+groq
+tavily-python
+trafilatura
+python-dotenv
+pydantic
+rouge-score

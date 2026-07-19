@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aegis — OSINT Due-Diligence Console</title>
+<link rel="icon" type="image/png" href="../logo.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ============ DESIGN TOKENS ============ */
+  :root {
+    --ink: #0A0D10;
+    --panel: #12161B;
+    --panel-2: #171C22;
+    --panel-3: #1D232B;
+    --border: rgba(255,255,255,0.09);
+    --border-strong: rgba(255,255,255,0.16);
+    --text: #E6E9EC;
+    --text-muted: #8A93A0;
+    --text-faint: #565F6B;
+
+    --verdigris: #3F9E8C;
+    --verdigris-dim: rgba(63,158,140,0.14);
+    --brass: #C9973F;
+    --brass-dim: rgba(201,151,63,0.14);
+    --steel: #6B93B0;
+    --tertiary: #7A8290;
+
+    --high: #4C9A6A;
+    --high-dim: rgba(76,154,106,0.14);
+    --medium: #C9973F;
+    --medium-dim: rgba(201,151,63,0.14);
+    --low: #C1554A;
+    --low-dim: rgba(193,85,74,0.14);
+
+    --paper: #1E1A14;
+    --paper-border: #3A2F22;
+    --paper-text: #D8C9A8;
+
+    --font-display: 'Fraunces', serif;
+    --font-body: 'IBM Plex Sans', -apple-system, sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+
+    --radius: 6px;
+    --shadow: 0 8px 30px rgba(0,0,0,0.35);
+  }
+
+  html[data-theme="light"] {
+    --ink: #EEE8D9;
+    --panel: #F8F3E7;
+    --panel-2: #FBF8F0;
+    --panel-3: #F1EADA;
+    --border: rgba(30,25,20,0.12);
+    --border-strong: rgba(30,25,20,0.22);
+    --text: #201C17;
+    --text-muted: #635A4B;
+    --text-faint: #8A806E;
+
+    --verdigris: #2E7C6D;
+    --verdigris-dim: rgba(46,124,109,0.12);
+    --brass: #A9791F;
+    --brass-dim: rgba(169,121,31,0.14);
+    --steel: #3E5E78;
+    --tertiary: #8A8578;
+
+    --high: #2F7A4E;
+    --high-dim: rgba(47,122,78,0.12);
+    --medium: #A9791F;
+    --medium-dim: rgba(169,121,31,0.14);
+    --low: #A23F35;
+    --low-dim: rgba(162,63,53,0.12);
+
+    --paper: #EAD9B0;
+    --paper-border: #C9AE7E;
+    --paper-text: #4A3B22;
+
+    --shadow: 0 8px 24px rgba(60,50,30,0.12);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--ink);
+    color: var(--text);
+    font-family: var(--font-body);
+    line-height: 1.5;
+    transition: background 0.25s ease, color 0.25s ease;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--verdigris); }
+  ::selection { background: var(--verdigris); color: var(--ink); }
+  *:focus-visible { outline: 2px solid var(--verdigris); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+
+  /* ============ HEADER ============ */
+  header.top {
+    border-bottom: 1px solid var(--border);
+    padding: 18px 0;
+  }
+  .top-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 4px;
+    background: var(--panel-2); border: 1px solid var(--border-strong);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-size: 11px; color: var(--verdigris);
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .brand-mark img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .brand-text h1 {
+    font-family: var(--font-display); font-weight: 600; font-size: 20px;
+    margin: 0; letter-spacing: 0.02em; color: var(--text);
+  }
+  .brand-text p {
+    margin: 1px 0 0; font-size: 12px; color: var(--text-muted); font-family: var(--font-mono);
+    letter-spacing: 0.01em;
+  }
+  .theme-toggle {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--panel-2); border: 1px solid var(--border-strong);
+    border-radius: 999px; padding: 5px; cursor: pointer;
+    font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);
+  }
+  .theme-toggle button {
+    all: unset; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .theme-toggle button.active { background: var(--verdigris); color: var(--ink); font-weight: 600; }
+
+  /* ============ INTAKE ============ */
+  .intake { padding: 40px 0 28px; }
+  .intake-eyebrow {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--brass); margin-bottom: 10px; display: flex; align-items: center; gap: 8px;
+  }
+  .intake-eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--brass); display: inline-block; }
+  .intake h2 {
+    font-family: var(--font-display); font-weight: 600; font-size: 28px; margin: 0 0 20px;
+    max-width: 640px; line-height: 1.25;
+  }
+  .intake-form { display: flex; gap: 10px; max-width: 720px; }
+  .intake-form input {
+    flex: 1; background: var(--panel); border: 1px solid var(--border-strong);
+    border-radius: var(--radius); padding: 14px 16px; color: var(--text); font-size: 15px;
+    font-family: var(--font-body);
+  }
+  .intake-form input:focus { border-color: var(--verdigris); }
+  .intake-form button {
+    background: var(--verdigris); color: var(--ink); border: none; font-weight: 600;
+    padding: 0 24px; border-radius: var(--radius); cursor: pointer; font-size: 14px;
+    font-family: var(--font-body); white-space: nowrap; transition: filter 0.15s;
+  }
+  .intake-form button:hover:not(:disabled) { filter: brightness(1.1); }
+  .intake-form button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .chips { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .chip {
+    background: transparent; border: 1px solid var(--border-strong); color: var(--text-muted);
+    padding: 6px 13px; border-radius: 999px; font-size: 12.5px; cursor: pointer;
+    font-family: var(--font-body); transition: border-color 0.15s, color 0.15s;
+  }
+  .chip:hover { border-color: var(--verdigris); color: var(--verdigris); }
+
+  /* ============ CONSOLE LAYOUT ============ */
+  .console { display: grid; grid-template-columns: 340px 1fr; gap: 20px; padding-bottom: 60px; align-items: start; }
+  @media (max-width: 900px) { .console { grid-template-columns: 1fr; } }
+
+  .empty-state {
+    grid-column: 1 / -1; border: 1px dashed var(--border-strong); border-radius: var(--radius);
+    padding: 60px 30px; text-align: center; color: var(--text-faint); font-family: var(--font-mono); font-size: 13px;
+  }
+
+  /* ============ TRACE PANEL ============ */
+  .trace-panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: hidden; position: sticky; top: 20px;
+  }
+  .trace-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--panel-2);
+  }
+  .trace-head .dots { display: flex; gap: 6px; }
+  .trace-head .dots span { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .trace-head .dots span:nth-child(1) { background: var(--low); }
+  .trace-head .dots span:nth-child(2) { background: var(--brass); }
+  .trace-head .dots span:nth-child(3) { background: var(--high); }
+  .trace-title { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); letter-spacing: 0.06em; }
+  .trace-count { font-family: var(--font-mono); font-size: 11px; color: var(--text-faint); }
+  .trace-body {
+    font-family: var(--font-mono); font-size: 12.5px; padding: 14px 16px; max-height: 560px; overflow-y: auto;
+    background:
+      repeating-linear-gradient(180deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px);
+  }
+  .trace-line { padding: 5px 0; border-bottom: 1px solid var(--border); opacity: 0; animation: traceIn 0.3s ease forwards; }
+  .trace-line:last-child { border-bottom: none; }
+  @keyframes traceIn { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: translateY(0); } }
+  .trace-tag { color: var(--verdigris); font-weight: 600; margin-right: 6px; }
+  .trace-tag.search { color: var(--steel); }
+  .trace-tag.verify { color: var(--brass); }
+  .trace-tag.synthesize { color: var(--high); }
+  .trace-desc { color: var(--text-muted); }
+  .cursor-blink { display: inline-block; width: 6px; height: 12px; background: var(--verdigris); margin-left: 2px; animation: blink 1s step-start infinite; vertical-align: middle; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .status-line { font-family: var(--font-mono); font-size: 12px; color: var(--text-faint); padding: 6px 0; }
+
+  /* ============ REPORT PANEL ============ */
+  .report { display: flex; flex-direction: column; gap: 16px; }
+
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
+
+  /* Company profile — the "case file cover sheet" */
+  .profile-card { position: relative; overflow: hidden; }
+  .profile-stamp {
+    position: absolute; top: 18px; right: 22px; transform: rotate(6deg);
+    border: 2px solid var(--verdigris); color: var(--verdigris);
+    font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em;
+    padding: 4px 10px; border-radius: 3px; text-transform: uppercase; opacity: 0.85;
+  }
+  .profile-card h3 { font-family: var(--font-display); font-size: 22px; margin: 0 0 4px; padding-right: 100px; }
+  .profile-desc { color: var(--text-muted); font-size: 14px; margin: 0 0 16px; max-width: 620px; }
+  .profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; }
+  .profile-field .label { font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-faint); margin-bottom: 4px; }
+  .profile-field .value { font-size: 13.5px; color: var(--text); }
+  .profile-field .value a { text-decoration: none; border-bottom: 1px dotted var(--verdigris); }
+
+  /* Overview + overall confidence */
+  .overview-card { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+  .overview-text { flex: 1; min-width: 260px; font-size: 14.5px; color: var(--text); }
+  .overview-text .eyebrow { font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-faint); margin-bottom: 8px; display: block; }
+
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600; font-family: var(--font-mono); white-space: nowrap; }
+  .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+  .badge.High { background: var(--high-dim); color: var(--high); } .badge.High::before { background: var(--high); }
+  .badge.Medium { background: var(--medium-dim); color: var(--medium); } .badge.Medium::before { background: var(--medium); }
+  .badge.Low { background: var(--low-dim); color: var(--low); } .badge.Low::before { background: var(--low); }
+
+  .tier-badge {
+    font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; width: 15px; height: 15px;
+    border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .tier-badge.Primary { background: var(--verdigris-dim); color: var(--verdigris); }
+  .tier-badge.Secondary { background: rgba(107,147,176,0.16); color: var(--steel); }
+  .tier-badge.Tertiary { background: rgba(122,130,144,0.16); color: var(--tertiary); }
+
+  .dated-tag {
+    font-family: var(--font-mono); font-size: 10.5px; color: var(--brass); border: 1px solid var(--brass);
+    padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+  }
+
+  /* Risk flags — the one other place the dossier texture appears */
+  .risk-card {
+    background: var(--paper); border: 1px solid var(--paper-border); border-left: 3px solid var(--low);
+    position: relative; overflow: hidden;
+  }
+  .risk-card::before {
+    content: ''; position: absolute; inset: 0; opacity: 0.5; pointer-events: none;
+    background-image: radial-gradient(rgba(0,0,0,0.05) 1px, transparent 1px);
+    background-size: 4px 4px;
+  }
+  .risk-stamp {
+    position: absolute; top: 16px; right: 24px; transform: rotate(-7deg);
+    border: 2px solid var(--low); color: var(--low); font-family: var(--font-mono);
+    font-size: 12px; font-weight: 700; letter-spacing: 0.1em; padding: 5px 14px;
+    border-radius: 3px; text-transform: uppercase; opacity: 0.8;
+  }
+  .risk-card h4 { font-family: var(--font-display); color: var(--paper-text); margin: 0 0 12px; font-size: 17px; padding-right: 120px; }
+  .risk-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; position: relative; }
+  .risk-list li { font-size: 13.5px; color: var(--paper-text); padding-left: 16px; position: relative; }
+  .risk-list li::before { content: '—'; position: absolute; left: 0; opacity: 0.6; }
+
+  /* Pillars — styled as folder tabs */
+  .pillar { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .pillar-head {
+    display: flex; align-items: center; justify-content: space-between; padding: 14px 18px;
+    cursor: pointer; user-select: none; background: var(--panel-2); position: relative;
+  }
+  .pillar-head::before {
+    content: ''; position: absolute; top: -1px; left: 18px; width: 64px; height: 5px;
+    background: var(--panel-3); border-radius: 4px 4px 0 0; border: 1px solid var(--border);
+    border-bottom: none;
+  }
+  .pillar-head-left { display: flex; align-items: center; gap: 12px; }
+  .pillar-head h4 { font-family: var(--font-display); font-size: 15.5px; margin: 0; font-weight: 600; }
+  .pillar-meta { display: flex; align-items: center; gap: 10px; }
+  .pillar-count { font-family: var(--font-mono); font-size: 11px; color: var(--text-faint); }
+  .conf-dots { display: flex; gap: 3px; }
+  .conf-dots span { width: 6px; height: 6px; border-radius: 50%; }
+  .chevron { font-family: var(--font-mono); color: var(--text-faint); transition: transform 0.2s; font-size: 12px; }
+  .pillar.open .chevron { transform: rotate(90deg); }
+
+  .pillar-body { padding: 0 18px 18px; display: none; }
+  .pillar.open .pillar-body { display: block; }
+  .key-finding {
+    font-size: 13.5px; color: var(--text-muted); padding: 12px 0 16px; border-bottom: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+  .key-finding .eyebrow { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-faint); display: block; margin-bottom: 5px; }
+
+  .claim { padding: 13px 0; border-bottom: 1px solid var(--border); }
+  .claim:last-child { border-bottom: none; }
+  .claim-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .claim-text { font-size: 13.8px; color: var(--text); flex: 1; }
+  .claim-badges { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+  .sources-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+  .source-chip {
+    display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: 11px;
+    color: var(--text-muted); background: var(--panel-2); border: 1px solid var(--border);
+    padding: 3px 8px 3px 5px; border-radius: 999px; text-decoration: none;
+  }
+  .source-chip:hover { border-color: var(--verdigris); }
+  .audit-toggle {
+    all: unset; cursor: pointer; font-family: var(--font-mono); font-size: 11px; color: var(--verdigris);
+    margin-top: 9px; display: inline-block;
+  }
+  .audit-box {
+    display: none; margin-top: 10px; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 4px; padding: 12px 14px; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted);
+  }
+  .audit-box.open { display: block; }
+  .audit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px,1fr)); gap: 8px; margin-bottom: 8px; }
+  .audit-grid div span { display: block; }
+  .audit-grid .n { color: var(--text); font-size: 13px; font-weight: 600; }
+  .audit-grid .l { color: var(--text-faint); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .audit-plain { color: var(--verdigris); padding-top: 6px; border-top: 1px solid var(--border); }
+
+  .no-claims { color: var(--text-faint); font-size: 13px; padding: 16px 0; font-style: italic; }
+
+  footer.bottom {
+    border-top: 1px solid var(--border); padding: 18px 0; margin-top: 20px;
+    display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-faint);
+  }
+
+  .error-box {
+    background: var(--low-dim); border: 1px solid var(--low); border-radius: var(--radius);
+    padding: 18px; color: var(--text); font-size: 13.5px; grid-column: 1 / -1;
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-row">
+    <div class="brand">
+      <div class="brand-mark" aria-label="Aegis logo">
+        <img src="../logo.png" alt="Aegis logo" />
+      </div>
+      <div class="brand-text">
+        <h1>Aegis</h1>
+        <p>due-diligence console · every claim cited</p>
+      </div>
+    </div>
+    <div class="theme-toggle" id="themeToggle">
+      <button id="btnDark" class="active">Dark</button>
+      <button id="btnLight">Light</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="intake">
+    <div class="intake-eyebrow">Open a new case file</div>
+    <h2>Enter a company name to run a full-spectrum due-diligence sweep.</h2>
+    <div class="intake-form">
+      <input id="queryInput" type="text" placeholder="e.g. Infosys" />
+      <button id="runBtn">Investigate</button>
+    </div>
+    <div class="chips">
+      <button class="chip" data-q="Infosys">Infosys</button>
+      <button class="chip" data-q="Stripe">Stripe</button>
+      <button class="chip" data-q="Microsoft">Microsoft</button>
+      <button class="chip" data-q="Notion Labs">Notion Labs</button>
+    </div>
+  </section>
+
+  <section class="console" id="console">
+    <div class="empty-state">Run an investigation to open the console — live agent reasoning appears on the left, the verified case file on the right.</div>
+  </section>
+</div>
+
+<footer class="bottom">
+  <div class="wrap" style="display:flex; justify-content:space-between; width:100%;">
+    <span>AEGIS ANALYST CONSOLE · SESSION LOCAL-ONLY</span>
+    <span id="buildTag">BUILD 2026.07</span>
+  </div>
+</footer>
+
+<script>
+  const API_BASE = "http://localhost:8000";
+
+  // ---------- Theme ----------
+  const html = document.documentElement;
+  const btnDark = document.getElementById('btnDark');
+  const btnLight = document.getElementById('btnLight');
+  function setTheme(theme) {
+    html.setAttribute('data-theme', theme);
+    btnDark.classList.toggle('active', theme === 'dark');
+    btnLight.classList.toggle('active', theme === 'light');
+  }
+  btnDark.addEventListener('click', () => setTheme('dark'));
+  btnLight.addEventListener('click', () => setTheme('light'));
+
+  // ---------- Helpers ----------
+  function el(tag, cls, html) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html !== undefined) e.innerHTML = html;
+    return e;
+  }
+  function escapeHtml(s) {
+    if (!s) return '';
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function domainOf(url) {
+    try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return url; }
+  }
+  function confDots(claims) {
+    const counts = { High: 0, Medium: 0, Low: 0 };
+    claims.forEach(c => { counts[c.confidence] = (counts[c.confidence] || 0) + 1; });
+    let html = '';
+    ['High','Medium','Low'].forEach(level => {
+      if (counts[level] > 0) {
+        const color = level === 'High' ? 'var(--high)' : level === 'Medium' ? 'var(--medium)' : 'var(--low)';
+        html += `<span style="background:${color}"></span>`;
+      }
+    });
+    return html || '<span style="background:var(--text-faint)"></span>';
+  }
+
+  const TRACE_ICONS = { plan: 'plan', search: 'search', verify: 'verify', synthesize: 'synthesize' };
+  const STATUS_MESSAGES = [
+    "Dispatching research plan...",
+    "Querying open-source records...",
+    "Cross-checking source tiers...",
+    "Scoring corroboration strength...",
+    "Filtering syndicated duplicates...",
+    "Compiling case file..."
+  ];
+
+  // ---------- Run investigation ----------
+  const runBtn = document.getElementById('runBtn');
+  const queryInput = document.getElementById('queryInput');
+  const consoleEl = document.getElementById('console');
+
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      queryInput.value = chip.dataset.q;
+      runInvestigation();
+    });
+  });
+  runBtn.addEventListener('click', runInvestigation);
+  queryInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') runInvestigation(); });
+
+  let statusTimer = null;
+
+  async function runInvestigation() {
+    const query = queryInput.value.trim();
+    if (!query) return;
+
+    runBtn.disabled = true;
+    runBtn.textContent = 'Investigating…';
+
+    consoleEl.innerHTML = `
+      <div class="trace-panel">
+        <div class="trace-head">
+          <div class="trace-title">AGENT TRACE</div>
+          <div class="dots"><span></span><span></span><span></span></div>
+        </div>
+        <div class="trace-body" id="traceBody"></div>
+      </div>
+      <div class="report" id="reportPanel">
+        <div class="card" style="text-align:center; color:var(--text-faint); font-family:var(--font-mono); font-size:13px;">
+          Compiling case file for <strong style="color:var(--text)">${escapeHtml(query)}</strong>…
+        </div>
+      </div>
+    `;
+
+    const traceBody = document.getElementById('traceBody');
+    let msgIndex = 0;
+    statusTimer = setInterval(() => {
+      const line = el('div', 'status-line', '&gt; ' + STATUS_MESSAGES[msgIndex % STATUS_MESSAGES.length]);
+      traceBody.innerHTML = '';
+      traceBody.appendChild(line);
+      msgIndex++;
+    }, 2200);
+
+    try {
+      const res = await fetch(`${API_BASE}/investigate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query })
+      });
+      clearInterval(statusTimer);
+
+      if (!res.ok) throw new Error(`Server returned ${res.status}`);
+      const data = await res.json();
+
+      await renderTraceProgressive(data.trace || []);
+      renderReport(data);
+    } catch (err) {
+      clearInterval(statusTimer);
+      document.getElementById('reportPanel').innerHTML = `
+        <div class="error-box">
+          <strong>Investigation failed.</strong><br/>
+          ${escapeHtml(err.message)} — confirm the backend is running at
+          <code>${API_BASE}</code> and try again.
+        </div>`;
+      traceBody.innerHTML = '<div class="status-line" style="color:var(--low)">&gt; ERR: connection interrupted</div>';
+    } finally {
+      runBtn.disabled = false;
+      runBtn.textContent = 'Investigate';
+    }
+  }
+
+  async function renderTraceProgressive(steps) {
+    const traceBody = document.getElementById('traceBody');
+    traceBody.innerHTML = '';
+    const head = document.querySelector('.trace-title');
+    for (const step of steps) {
+      const tagClass = TRACE_ICONS[step.step_type] || '';
+      const line = el('div', 'trace-line',
+        `<span class="trace-tag ${tagClass}">[${(step.step_type||'').toUpperCase()}]</span><span class="trace-desc">${escapeHtml(step.description)}</span>`
+      );
+      traceBody.appendChild(line);
+      traceBody.scrollTop = traceBody.scrollHeight;
+      await new Promise(r => setTimeout(r, 90));
+    }
+    const doneLine = el('div', 'trace-line', `<span class="cursor-blink"></span>`);
+    traceBody.appendChild(doneLine);
+    document.querySelector('.trace-count') || (() => {
+      const tc = el('span', 'trace-count', steps.length + ' steps');
+      document.querySelector('.trace-head').appendChild(tc);
+    })();
+  }
+
+  function renderReport(data) {
+    const panel = document.getElementById('reportPanel');
+    panel.innerHTML = '';
+
+    // --- Company profile card ---
+    const p = data.company_profile || {};
+    const profileFields = [
+      ['Website', p.official_website ? `<a href="${p.official_website}" target="_blank" rel="noopener">${escapeHtml(p.official_website.replace(/^https?:\/\//,''))}</a>` : null],
+      ['Headquarters', p.headquarters],
+      ['Contact', p.contact],
+      ['Founded', p.founded_year],
+    ].filter(([_, v]) => v);
+
+    const profileCard = el('div', 'card profile-card');
+    profileCard.innerHTML = `
+      <div class="profile-stamp">${(data.overall_confidence || '').toUpperCase()}</div>
+      <h3>${escapeHtml(data.query || '')}</h3>
+      ${p.description ? `<p class="profile-desc">${escapeHtml(p.description)}</p>` : ''}
+      ${profileFields.length ? `<div class="profile-grid">${profileFields.map(([label, val]) =>
+        `<div class="profile-field"><div class="label">${label}</div><div class="value">${val}</div></div>`
+      ).join('')}</div>` : ''}
+    `;
+    panel.appendChild(profileCard);
+
+    // --- Overview card ---
+    const overviewCard = el('div', 'card overview-card');
+    overviewCard.innerHTML = `
+      <div class="overview-text">
+        <span class="eyebrow">Investigation overview</span>
+        ${escapeHtml(data.overview || '')}
+      </div>
+      <span class="badge ${data.overall_confidence}">${data.overall_confidence} confidence</span>
+    `;
+    panel.appendChild(overviewCard);
+
+    // --- Risk flags ---
+    if (data.risk_flags && data.risk_flags.length) {
+      const riskCard = el('div', 'card risk-card');
+      riskCard.innerHTML = `
+        <div class="risk-stamp">Flagged</div>
+        <h4>Risk Flags</h4>
+        <ul class="risk-list">
+          ${data.risk_flags.map(f => `<li>${escapeHtml(f)}</li>`).join('')}
+        </ul>
+      `;
+      panel.appendChild(riskCard);
+    }
+
+    // --- Pillars ---
+    (data.pillar_summaries || []).forEach((pillar, idx) => {
+      const claims = pillar.claims || [];
+      const pillarEl = el('div', 'pillar' + (pillar.pillar === 'Legal & Controversies' ? ' open' : ''));
+      pillarEl.innerHTML = `
+        <div class="pillar-head">
+          <div class="pillar-head-left">
+            <h4>${escapeHtml(pillar.pillar)}</h4>
+          </div>
+          <div class="pillar-meta">
+            <span class="pillar-count">${claims.length} claim${claims.length === 1 ? '' : 's'}</span>
+            <div class="conf-dots">${confDots(claims)}</div>
+            <span class="chevron">›</span>
+          </div>
+        </div>
+        <div class="pillar-body">
+          ${pillar.key_finding ? `<div class="key-finding"><span class="eyebrow">Key finding</span>${escapeHtml(pillar.key_finding)}</div>` : ''}
+          ${claims.length === 0
+            ? '<div class="no-claims">No verifiable information found for this category.</div>'
+            : claims.map((c, ci) => buildClaimHtml(c, idx, ci)).join('')}
+        </div>
+      `;
+      pillarEl.querySelector('.pillar-head').addEventListener('click', () => {
+        pillarEl.classList.toggle('open');
+      });
+      panel.appendChild(pillarEl);
+    });
+
+    // wire up audit toggles after insertion
+    panel.querySelectorAll('.audit-toggle').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const box = btn.nextElementSibling;
+        const isOpen = box.classList.toggle('open');
+        btn.textContent = isOpen ? '[–] Hide verification audit' : '[+] View verification audit';
+      });
+    });
+  }
+
+  function buildClaimHtml(claim, pIdx, cIdx) {
+    const exp = claim.explanation || {};
+    const sources = claim.sources || [];
+    return `
+      <div class="claim">
+        <div class="claim-top">
+          <div class="claim-text">${escapeHtml(claim.text)}</div>
+          <div class="claim-badges">
+            ${claim.is_dated ? '<span class="dated-tag">dated intel</span>' : ''}
+            <span class="badge ${claim.confidence}">${claim.confidence}</span>
+          </div>
+        </div>
+        ${sources.length ? `<div class="sources-row">
+          ${sources.map(s => `<a class="source-chip" href="${s.url}" target="_blank" rel="noopener">
+            <span class="tier-badge ${s.tier}">${(s.tier||'T')[0]}</span>${escapeHtml(domainOf(s.url))}
+          </a>`).join('')}
+        </div>` : ''}
+        <button class="audit-toggle">[+] View verification audit</button>
+        <div class="audit-box">
+          <div class="audit-grid">
+            <div><span class="n">${exp.primary_count ?? 0}</span><span class="l">Primary</span></div>
+            <div><span class="n">${exp.secondary_count ?? 0}</span><span class="l">Secondary</span></div>
+            <div><span class="n">${exp.tertiary_count ?? 0}</span><span class="l">Tertiary</span></div>
+            <div><span class="n">${exp.duplicates_filtered ?? 0}</span><span class="l">Duplicates filtered</span></div>
+            <div><span class="n">${exp.score ?? 0}</span><span class="l">Score</span></div>
+          </div>
+          <div class="audit-plain">${escapeHtml(exp.plain_text || '')}</div>
+        </div>
+      </div>
+    `;
+  }
+</script>
+</body>
+</html>
