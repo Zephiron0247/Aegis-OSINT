@@ -16,6 +16,8 @@ import groq as groq_lib
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from backend.planner import plan_investigation
 from backend.tools.search import web_search
@@ -33,6 +35,12 @@ from scoring.models import (
 from backend.company_profile import fetch_company_profile
 
 app = FastAPI(title="OSINT Investigative Agent")
+
+app.mount("/static", StaticFiles(directory="frontend"), name="static")
+
+@app.get("/")
+def root():
+    return FileResponse("frontend/index.html")
 
 app.add_middleware(
     CORSMiddleware,
